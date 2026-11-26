@@ -299,32 +299,41 @@ func (a *API) sourceStems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	stems, err := a.media.Stems(r.Context(), src.FileName)
-	if err != nil {
-		fail(w, http.StatusBadRequest, err.Error())
+	if !a.media.StemsEnabled() {
+		fail(w, http.StatusBadRequest, "stem separation is not enabled on this server")
 		return
 	}
 
-	out := []store.Source{}
-	for stem, info := range stems {
-		created, err := a.st.CreateSource(r.Context(), store.Source{
-			Title:      src.Title + " [" + stem + "]",
-			Origin:     "stem",
-			ParentID:   &src.ID,
-			Stem:       stem,
-			FileName:   info.FileName,
-			Duration:   info.Duration,
-			SampleRate: info.SampleRate,
-			Channels:   info.Channels,
-			SizeBytes:  info.SizeBytes,
-		})
+	jobID, err := a.jobs.start(func(ctx context.Context) (any, error) {
+		stems, err := a.media.Stems(ctx, src.FileName)
 		if err != nil {
-			oops(w, err)
-			return
+			return nil, err
 		}
-		out = append(out, *created)
+		out := []store.Source{}
+		for stem, info := range stems {
+			created, err := a.st.CreateSource(ctx, store.Source{
+				Title:      src.Title + " [" + stem + "]",
+				Origin:     "stem",
+				ParentID:   &src.ID,
+				Stem:       stem,
+				FileName:   info.FileName,
+				Duration:   info.Duration,
+				SampleRate: info.SampleRate,
+				Channels:   info.Channels,
+				SizeBytes:  info.SizeBytes,
+			})
+			if err != nil {
+				return nil, broke(err)
+			}
+			out = append(out, *created)
+		}
+		return out, nil
+	})
+	if err != nil {
+		oops(w, err)
+		return
 	}
-	ok(w, out)
+	a.accepted(w, jobID)
 }
 
 func (a *API) deleteSource(w http.ResponseWriter, r *http.Request) {

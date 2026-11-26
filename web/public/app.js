@@ -1885,7 +1885,8 @@ function sourceRow(s, isStem) {
     stems.addEventListener('click', async () => {
       busy(true, 'Separating stems…', 'demucs is splitting drums, bass, vocals and other. This takes a while and pins the CPU.');
       try {
-        await api(`/api/sources/${s.id}/stems`, { method: 'POST' });
+        const { job } = await api(`/api/sources/${s.id}/stems`, { method: 'POST' });
+        await waitJob(job);
         await refreshLibrary();
         toast('Stems ready.');
       } catch (err) {
