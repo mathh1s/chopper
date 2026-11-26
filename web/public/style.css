@@ -221,14 +221,26 @@ input.num-inline { width: 6.5em; padding: 1px 5px; font-size: 11px; }
 .wave-legend span { display: flex; align-items: center; gap: 4px; }
 
 /* ==== transport ==== */
-.transport { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end; }
+/* Stays under the topbar, so play, the selection and zoom are in reach while you
+   work in the slice table further down. --topbar-h is measured in app.js because
+   the topbar wraps on narrow screens. */
+.transport {
+  position: sticky;
+  top: calc(var(--topbar-h, 58px) + 8px);
+  z-index: 20;
+  display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: flex-end;
+  padding: 10px 14px;
+}
 .tp-group { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
-.tp-group:nth-child(4) { flex: 1; min-width: 240px; }
-.tp-group:nth-child(4) .field { flex: 1; min-width: 110px; }
+.tp-mix { flex: 1; min-width: 480px; }
+.tp-mix .field { flex: 1; min-width: 150px; }
+.tp-mix input[type=range] { height: 34px; }
 .sel-readout { display: flex; align-items: center; gap: 6px; }
-.sel-readout input { width: 96px; text-align: center; }
+.sel-readout input { width: 86px; text-align: center; }
 .sel-readout em { font-size: 11px; color: var(--ink-soft); font-style: normal; }
 .sel-meta { font-size: 11px; color: var(--ink-soft); font-family: var(--mono); align-self: flex-end; padding-bottom: 8px; }
+.field .sel-meta { font-style: normal; text-transform: none; letter-spacing: 0; margin-left: 6px; padding: 0; }
+.tp-mix .field > span { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 
 /* ==== grid + chop ==== */
 .grid-card, .chop-card { display: flex; flex-direction: column; gap: 12px; }
@@ -382,6 +394,7 @@ table.slices td.c-t input { font-family: var(--mono); text-align: right; }
   .topbar { flex-wrap: wrap; }
   .topbar-mid { order: 3; width: 100%; }
   #wave { height: 220px; }
+  .transport { position: static; }
 }
 
 /* ==== pitch, reverse, bake ==== */

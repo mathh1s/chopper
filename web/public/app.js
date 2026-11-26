@@ -1974,6 +1974,10 @@ async function boot() {
   }
 }
 
+new ResizeObserver(([e]) => {
+  document.documentElement.style.setProperty('--topbar-h', `${e.target.offsetHeight}px`);
+}).observe($('.topbar'));
+
 window.addEventListener('resize', () => {
   if (state.buffer) draw();
   if (state.project) drawLane();
