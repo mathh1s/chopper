@@ -1051,7 +1051,12 @@ function addSlice(start, end, name) {
     reverse: state.reverse,
   });
   // Keep chops grouped by source, then in time order, so the pad numbers are stable.
+  // Recorded hits point at an index, so they follow their chop through the sort.
+  const before = slices.slice();
   slices.sort((a, b) => (a.source_id - b.source_id) || (a.start_sec - b.start_sec));
+  state.project.events = (state.project.events || [])
+    .map((e) => ({ ...e, slice_idx: slices.indexOf(before[e.slice_idx]) }))
+    .filter((e) => e.slice_idx >= 0);
   renderSlices();
   markDirty();
   draw();
