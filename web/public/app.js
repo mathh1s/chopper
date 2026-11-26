@@ -49,6 +49,7 @@ const state = {
   playAnchorBuf: 0,
 
   dirty: false,
+  rev: 0,            // bumped on every edit, so a save can tell if it is still current
   recording: false,  // set by the pad recorder in perf.js
   env: null,
   onsets: null,      // { times: Float32Array, strength: Float32Array }
@@ -960,9 +961,17 @@ $('#sel-end').addEventListener('change', readSelectionInputs);
 function markDirty() {
   if (!state.project) return;
   state.dirty = true;
-  $('#save-state').textContent = 'unsaved';
-  $('#save-state').classList.add('dirty');
+  state.rev++;
+  setSaveState('unsaved');
   scheduleAutosave();
+}
+
+const SAVE_TEXT = { none: 'no project', saved: 'saved', unsaved: 'unsaved', saving: 'saving…', failed: 'save failed' };
+
+function setSaveState(kind) {
+  const el = $('#save-state');
+  el.textContent = SAVE_TEXT[kind];
+  el.dataset.state = kind;
 }
 
 let autosaveT = 0;
@@ -1688,8 +1697,7 @@ async function openProject(project) {
     $('#bars').value = String(project.bars || 4);
 
     state.dirty = false;
-    $('#save-state').textContent = 'saved';
-    $('#save-state').classList.remove('dirty');
+    setSaveState('saved');
 
     $('#empty').hidden = true;
     $('#bench').hidden = false;
@@ -1866,19 +1874,26 @@ async function uploadFile(file) {
 async function saveProject(quiet) {
   if (!state.project) return;
   state.project.name = $('#project-name').value.trim() || 'Untitled chop';
+  // Edits made while the request is in flight are not in it, so they must not be
+  // marked saved or overwritten by the response.
+  const rev = state.rev;
+  setSaveState('saving');
   try {
     const saved = await api(`/api/projects/${state.project.id}`, {
       method: 'PUT',
       body: JSON.stringify(state.project),
     });
-    state.project.slices = saved.slices;
-    state.dirty = false;
-    $('#save-state').textContent = 'saved';
-    $('#save-state').classList.remove('dirty');
+    if (state.rev === rev) {
+      state.project.slices = saved.slices;
+      state.dirty = false;
+      setSaveState('saved');
+    } else {
+      setSaveState('unsaved');
+    }
     if (!quiet) toast('Saved.');
     await refreshLibrary();
   } catch (err) {
-    $('#save-state').textContent = 'save failed';
+    setSaveState('failed');
     if (!quiet) toast(err.message);
   }
 }
@@ -2003,8 +2018,7 @@ function newSource() {
   state.dirty = false;
   $('#bench').hidden = true;
   $('#empty').hidden = false;
-  $('#save-state').textContent = 'no project';
-  $('#save-state').classList.remove('dirty');
+  setSaveState('none');
   $('#project-name').value = '';
 }
 

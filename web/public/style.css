@@ -181,8 +181,20 @@ input.num-inline { width: 6.5em; padding: 1px 5px; font-size: 11px; }
   font-weight: 600;
   background: var(--panel);
 }
-.save-state { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
-.save-state.dirty { color: #8c1030; }
+.save-state {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; color: var(--ink-soft); white-space: nowrap;
+}
+.save-state::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--soft); border: 1px solid var(--line-hard);
+}
+.save-state[data-state=saved]::before { background: #3f9a6c; }
+.save-state[data-state=unsaved]::before { background: #e8a54f; }
+.save-state[data-state=saving]::before { background: var(--btn); animation: pulse 1s ease-in-out infinite; }
+.save-state[data-state=failed] { color: #8c1030; }
+.save-state[data-state=failed]::before { background: #c43a5e; }
+@keyframes pulse { 50% { opacity: .35; } }
 .topbar-right { display: flex; gap: 8px; }
 
 /* ==== layout ==== */
