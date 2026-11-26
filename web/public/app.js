@@ -1832,6 +1832,23 @@ $('#btn-fetch').addEventListener('click', async () => {
   }
 });
 
+$('#url-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('#btn-fetch').click();
+});
+
+// Pasting a link anywhere on the start screen is the whole flow, no need to aim
+// for the field first.
+document.addEventListener('paste', (e) => {
+  if ($('#empty').hidden || $('#app').hidden) return;
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  const text = (e.clipboardData && e.clipboardData.getData('text') || '').trim();
+  if (!/^https?:\/\/\S+$/i.test(text)) return;
+  e.preventDefault();
+  $('#url-input').value = text;
+  $('#btn-fetch').click();
+});
+
 $('#btn-pick').addEventListener('click', () => $('#file-input').click());
 $('#file-input').addEventListener('change', (e) => {
   const f = e.target.files[0];
