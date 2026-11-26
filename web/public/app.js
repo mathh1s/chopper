@@ -85,13 +85,21 @@ async function waitJob(job) {
 
 /* ==== chrome ==== */
 
-function toast(msg, ms = 2200) {
+function toast(msg, ms = 2200, error = false) {
   const el = $('#toast');
   el.textContent = msg;
+  el.classList.toggle('error', error);
   el.hidden = false;
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { el.hidden = true; }, ms);
 }
+
+// Errors from yt-dlp or demucs are long and you need to read them, so they stay
+// up for a while scaled to their length, and a click dismisses them.
+function toastError(msg) {
+  toast(msg, Math.max(6000, msg.length * 70), true);
+}
+$('#toast').addEventListener('click', () => { $('#toast').hidden = true; });
 
 function busy(on, text = 'Working…', sub = '') {
   $('#busy').hidden = !on;
@@ -1346,7 +1354,7 @@ async function applyPitch() {
     try {
       stretchedFor(bank(), k);
     } catch (err) {
-      toast(err.message);
+      toastError(err.message);
       ps.pitch = 0;
       $('#pitch').value = '0';
       paintPitchLabel();
@@ -1758,7 +1766,7 @@ async function openProject(project) {
     renderPerf();
     closeLibrary();
   } catch (err) {
-    toast(err.message);
+    toastError(err.message);
   } finally {
     busy(false);
   }
@@ -1775,7 +1783,7 @@ async function newProjectFromSource(src) {
     await refreshLibrary();
     await openProject(full);
   } catch (err) {
-    toast(err.message);
+    toastError(err.message);
   }
 }
 
@@ -1801,7 +1809,7 @@ async function addSourceToProject(src) {
     closeLibrary();
     toast(`"${src.title}" added. Its chops share the same pads.`);
   } catch (err) {
-    toast(err.message);
+    toastError(err.message);
   } finally {
     busy(false);
   }
@@ -1826,7 +1834,7 @@ async function removeSourceFromProject(sourceID) {
     switchSource(state.project.sources[0].source_id);
     renderPerf();
   } catch (err) {
-    toast(err.message);
+    toastError(err.message);
   }
 }
 
@@ -1963,7 +1971,7 @@ async function saveProject(quiet) {
     await refreshLibrary();
   } catch (err) {
     setSaveState('failed');
-    if (!quiet) toast(err.message);
+    if (!quiet) toastError(err.message);
   }
 }
 
@@ -2011,7 +2019,7 @@ function renderRecent() {
       try {
         await openProject(await api(`/api/projects/${p.id}`));
       } catch (err) {
-        toast(err.message);
+        toastError(err.message);
       }
     });
     list.appendChild(b);
@@ -2036,14 +2044,21 @@ function renderLibrary() {
       </button>
       <button class="btn btn-sq btn-ghost" data-a="del">✕</button>`;
     el.querySelector('.lib-open').addEventListener('click', async () => {
-      const full = await api(`/api/projects/${p.id}`);
-      await openProject(full);
+      try {
+        await openProject(await api(`/api/projects/${p.id}`));
+      } catch (err) {
+        toastError(err.message);
+      }
     });
     el.querySelector('[data-a=del]').addEventListener('click', async () => {
       if (!confirm(`Delete project "${p.name}"? The audio stays in the library.`)) return;
-      await api(`/api/projects/${p.id}`, { method: 'DELETE' });
-      if (state.project && state.project.id === p.id) newSource();
-      await refreshLibrary();
+      try {
+        await api(`/api/projects/${p.id}`, { method: 'DELETE' });
+        if (state.project && state.project.id === p.id) newSource();
+        await refreshLibrary();
+      } catch (err) {
+        toastError(err.message);
+      }
     });
     ps.appendChild(el);
   });
@@ -2086,7 +2101,7 @@ function sourceRow(s, isStem) {
         await refreshLibrary();
         toast('Stems ready.');
       } catch (err) {
-        toast(err.message);
+        toastError(err.message);
       } finally {
         busy(false);
       }
@@ -2095,9 +2110,13 @@ function sourceRow(s, isStem) {
 
   el.querySelector('[data-a=del]').addEventListener('click', async () => {
     if (!confirm(`Delete "${s.title}"? Every project and stem built on it goes too.`)) return;
-    await api(`/api/sources/${s.id}`, { method: 'DELETE' });
-    if (state.source && state.source.id === s.id) newSource();
-    await refreshLibrary();
+    try {
+      await api(`/api/sources/${s.id}`, { method: 'DELETE' });
+      if (state.source && state.source.id === s.id) newSource();
+      await refreshLibrary();
+    } catch (err) {
+      toastError(err.message);
+    }
   });
 
   return el;

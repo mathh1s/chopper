@@ -481,7 +481,7 @@ $('#btn-bounce').addEventListener('click', async () => {
       `${slugify(state.project.name, 'take')}_${projectBpm().toFixed(0)}bpm.wav`);
     toast('Bounced. Drag it straight into the playlist.');
   } catch (err) {
-    toast(err.message);
+    toastError(err.message);
   } finally {
     busy(false);
   }
@@ -563,6 +563,6 @@ $('#btn-midi').addEventListener('click', () => {
       `${slugify(state.project.name, 'take')}.mid`);
     toast('MIDI exported. Pads start at C1.');
   } catch (err) {
-    toast(err.message);
+    toastError(err.message);
   }
 });

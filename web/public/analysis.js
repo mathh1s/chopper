@@ -777,7 +777,7 @@ $('#btn-export-cue').addEventListener('click', () => {
       const wav = encodeWav(chans, sr, cues);
       download(new Blob([wav], { type: 'audio/wav' }), `${slugify(state.project.name, 'chops')}_marked.wav`);
     } catch (err) {
-      toast(err.message);
+      toastError(err.message);
     } finally {
       busy(false);
     }
@@ -813,7 +813,7 @@ $('#btn-export-zip').addEventListener('click', async () => {
     download(makeZip(files), `${slugify(state.project.name, 'chops')}_slices.zip`);
     toast(`Exported ${slices.length} slices.`);
   } catch (err) {
-    toast(err.message);
+    toastError(err.message);
   } finally {
     busy(false);
   }
