@@ -1549,6 +1549,25 @@ function dropOrphanEvents() {
 
 /* ==== keyboard ==== */
 
+// One snap step, or one bar with shift. Without a tempo there is no grid, so fall
+// back to a tenth of a second and a full second.
+function nudgeCursor(dir, bar) {
+  const spb = secPerBeat();
+  const step = bar ? (spb * bpb() || 1) : ((snapBeats() * spb) || 0.1);
+  const dur = state.buffer.duration;
+  const t = Math.max(0, Math.min(dur, snapTime(state.cursor + dir * step)));
+  // A looping selection keeps looping, everything else jumps to the new spot.
+  const r = state.playRegion;
+  if (state.playing && !(r && r.follow)) playRegion(t, null, false, { reverse: state.reverse });
+  else if (!state.playing) state.cursor = t;
+  if (t < state.view.start || t > state.view.end) {
+    const len = viewLen();
+    state.view = { start: t - len / 2, end: t + len / 2 };
+    clampView();
+  }
+  draw();
+}
+
 // key code -> release function of the chop that key is holding
 const heldKeys = new Map();
 
@@ -1565,12 +1584,34 @@ window.addEventListener('blur', () => { for (const code of [...heldKeys.keys()])
 
 window.addEventListener('keydown', (e) => {
   if ($('#login').hidden === false) return;
+  const mod = e.ctrlKey || e.metaKey;
+
+  // Works from inside a text field too, and beats the browser's save page dialog.
+  if (mod && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    if (state.project) saveProject(false);
+    return;
+  }
+
   const tag = document.activeElement && document.activeElement.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
     if (e.key === 'Escape') document.activeElement.blur();
     return;
   }
+
+  if (e.key === 'Escape') {
+    if (!$('#library').hidden) closeLibrary();
+    else if (state.selection) { state.selection = null; syncSelection(); draw(); }
+    return;
+  }
   if (!state.buffer) return;
+  if (mod) return;
+
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    nudgeCursor(e.key === 'ArrowLeft' ? -1 : 1, e.shiftKey);
+    return;
+  }
 
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); return; }
 
