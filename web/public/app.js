@@ -1226,6 +1226,8 @@ $('#rate-val').addEventListener('change', (e) => {
 
 function applyRate() {
   $('#rate-val').value = state.rate.toFixed(3);
+  $('#target-bpm').value = bpm() ? (bpm() * state.rate).toFixed(2) : '';
+  $('#target-bpm').disabled = !bpm();
 
   // In tied mode the speed slider is already moving the pitch, so show what it costs.
   // In free mode the pitch slider owns that, so this readout would just be a lie.
@@ -1312,13 +1314,14 @@ $('#volume').addEventListener('input', (e) => {
   if (master) master.gain.value = state.gain;
 });
 
-$('#btn-match').addEventListener('click', () => {
-  const target = parseFloat($('#target-bpm').value);
-  if (!target || !bpm()) { toast('Set both the source BPM and the target BPM.'); return; }
-  state.rate = Math.min(2, Math.max(0.5, target / bpm()));
-  $('#rate').value = String(state.rate);
+// Typing a tempo next to the speed is the same as dialing in the speed that gets there.
+$('#target-bpm').addEventListener('change', (e) => {
+  const target = parseFloat(e.target.value);
+  if (target > 0 && bpm()) {
+    state.rate = Math.min(2, Math.max(0.5, target / bpm()));
+    $('#rate').value = String(state.rate);
+  }
   applyRate();
-  toast(`Previewing at ${target} BPM.`);
 });
 
 /* ==== grid wiring ==== */
@@ -1333,7 +1336,7 @@ $('#bpm').addEventListener('change', (e) => {
     state.project.bpm = ps.bpm;
     $('#proj-bpm').value = ps.bpm.toFixed(2);
   }
-  markDirty(); renderSlices(); draw();
+  markDirty(); renderSlices(); draw(); applyRate();
 });
 $('#offset').addEventListener('change', (e) => {
   const ps = activePS();
@@ -1383,7 +1386,7 @@ function setBpm(v) {
     state.project.bpm = v;
     $('#proj-bpm').value = v.toFixed(2);
   }
-  markDirty(); renderSlices(); draw(); renderSourceTabs();
+  markDirty(); renderSlices(); draw(); renderSourceTabs(); applyRate();
 }
 
 let taps = [];
@@ -1432,6 +1435,7 @@ $('#btn-detect').addEventListener('click', () => {
       markDirty();
       renderSlices();
       renderSourceTabs();
+      applyRate();
       draw();
     } catch (err) {
       $('#analysis').textContent = `Analysis failed: ${err.message}`;

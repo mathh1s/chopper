@@ -242,9 +242,17 @@ input.num-inline { width: 6.5em; padding: 1px 5px; font-size: 11px; }
 .sel-meta { font-size: 11px; color: var(--ink-soft); font-family: var(--mono); align-self: flex-end; padding-bottom: 8px; }
 .field .sel-meta { font-style: normal; text-transform: none; letter-spacing: 0; margin-left: 6px; padding: 0; }
 .tp-mix .field > span { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+.tp-mix .field > span > input { flex: none; }
+.tp-mix .tp-pitch { flex: 1.3; min-width: 200px; }
+.tp-mix .tp-vol { flex: .7; min-width: 90px; }
 
 /* ==== grid + chop ==== */
 .grid-card, .chop-card { display: flex; flex-direction: column; gap: 12px; }
+.grid-sec { display: flex; flex-direction: column; gap: 10px; }
+.grid-sec + .grid-sec { border-top: 1px solid var(--line-hard); padding-top: 12px; }
+.grid-sec h4 { margin: 0; font-size: 13px; font-weight: 600; }
+.tp-mix .tp-speed { flex: 1.7; min-width: 230px; }
+input.num-inline#target-bpm { width: 5.5em; }
 .grid-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .grid-row .field { flex: 1; }
 .grid-card input[type=number] { width: 100%; }

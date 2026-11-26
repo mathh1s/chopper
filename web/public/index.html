@@ -96,11 +96,15 @@
         </div>
 
         <div class="tp-group tp-mix">
-          <div class="field">
-            <span>Speed <input type="number" id="rate-val" class="num-inline" min="0.5" max="2" step="0.001" value="1">× <em id="rate-semi" class="mono"></em></span>
+          <div class="field tp-speed">
+            <span>
+              Speed <input type="number" id="rate-val" class="num-inline" min="0.5" max="2" step="0.001" value="1">×
+              <em id="rate-semi" class="mono"></em>
+              <input type="number" id="target-bpm" class="num-inline" min="0" step="0.01" title="Preview at this tempo"> BPM
+            </span>
             <input type="range" id="rate" min="0.5" max="2" step="0.001" value="1">
           </div>
-          <div class="field">
+          <div class="field tp-pitch">
             <span>
               Pitch <input type="number" id="pitch-val" class="num-inline" min="-24" max="24" step="0.1" value="0"> st
               <em class="pitch-mode">
@@ -110,7 +114,7 @@
             </span>
             <input type="range" id="pitch" min="-24" max="24" step="0.5" value="0">
           </div>
-          <div class="field">
+          <div class="field tp-vol">
             <span>Volume</span>
             <input type="range" id="volume" min="0" max="1" step="0.01" value="0.9">
           </div>
@@ -192,59 +196,57 @@
         <div class="card grid-card">
           <h3>Grid <span class="hint">so your chops land on the beat</span></h3>
 
-          <div class="grid-row">
-            <label class="field">
-              <span>BPM</span>
-              <input id="bpm" class="mono" type="number" step="0.01" min="0" value="0">
-            </label>
-            <label class="field">
-              <span>Offset (s)</span>
-              <input id="offset" class="mono" type="number" step="0.001" value="0">
-            </label>
-            <label class="field">
-              <span>Beats / bar</span>
-              <input id="bpb" class="mono" type="number" step="1" min="1" max="16" value="4">
-            </label>
-            <label class="field">
-              <span>Snap</span>
-              <select id="snap">
-                <option value="0">Off</option>
-                <option value="bar">Bar</option>
-                <option value="1">1/4 (beat)</option>
-                <option value="0.5">1/8</option>
-                <option value="0.25" selected>1/16</option>
-                <option value="0.125">1/32</option>
-              </select>
-            </label>
+          <div class="grid-sec">
+            <h4>This source</h4>
+            <div class="grid-row">
+              <label class="field">
+                <span>BPM</span>
+                <input id="bpm" class="mono" type="number" step="0.01" min="0" value="0">
+              </label>
+              <label class="field">
+                <span>Downbeat (s)</span>
+                <input id="offset" class="mono" type="number" step="0.001" value="0">
+              </label>
+              <label class="field">
+                <span>Snap</span>
+                <select id="snap">
+                  <option value="0">Off</option>
+                  <option value="bar">Bar</option>
+                  <option value="1">1/4 (beat)</option>
+                  <option value="0.5">1/8</option>
+                  <option value="0.25" selected>1/16</option>
+                  <option value="0.125">1/32</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="grid-row">
+              <button class="btn" id="btn-detect">Detect BPM + downbeat</button>
+              <button class="btn" id="btn-tap">Tap tempo</button>
+              <button class="btn" id="btn-offset-here">Downbeat = cursor</button>
+              <button class="btn btn-sq" id="btn-half" title="Halve BPM">÷2</button>
+              <button class="btn btn-sq" id="btn-double" title="Double BPM">×2</button>
+            </div>
+
+            <div class="analysis" id="analysis">Run detect to fill this in.</div>
           </div>
 
-          <div class="grid-row">
-            <button class="btn" id="btn-detect">Detect BPM + downbeat</button>
-            <button class="btn" id="btn-tap">Tap tempo</button>
-            <button class="btn" id="btn-offset-here">Downbeat = cursor</button>
-            <button class="btn btn-sq" id="btn-half" title="Halve BPM">÷2</button>
-            <button class="btn btn-sq" id="btn-double" title="Double BPM">×2</button>
+          <div class="grid-sec">
+            <h4>Pad bank <em class="hint">shared by every source in this project</em></h4>
+            <div class="grid-row">
+              <label class="field">
+                <span>Project tempo</span>
+                <input id="proj-bpm" class="mono" type="number" step="0.01" min="0" value="0">
+              </label>
+              <label class="field">
+                <span>Beats / bar</span>
+                <input id="bpb" class="mono" type="number" step="1" min="1" max="16" value="4">
+              </label>
+              <label class="bake">
+                <input type="checkbox" id="sync" checked> warp this source to the project tempo
+              </label>
+            </div>
           </div>
-
-          <div class="grid-row">
-            <label class="field">
-              <span>Target BPM (your FL project)</span>
-              <input id="target-bpm" class="mono" type="number" step="0.01" min="0" value="0">
-            </label>
-            <button class="btn" id="btn-match">Preview at target</button>
-          </div>
-
-          <div class="grid-row">
-            <label class="field">
-              <span>Project tempo <em class="hint">what the pads run at</em></span>
-              <input id="proj-bpm" class="mono" type="number" step="0.01" min="0" value="0">
-            </label>
-            <label class="bake">
-              <input type="checkbox" id="sync" checked> warp this source to it
-            </label>
-          </div>
-
-          <div class="analysis" id="analysis">Run detect to fill this in.</div>
         </div>
 
         <div class="card chop-card">
