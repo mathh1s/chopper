@@ -31,6 +31,7 @@ const state = {
   view: { start: 0, end: 0 },
   cursor: 0,
   selection: null,   // { start, end }
+  hover: null,       // time under the mouse on the waveform
   activeSlice: -1,
 
   snap: 0.25,        // in beats; 'bar' resolved at use time
@@ -641,10 +642,13 @@ function drawSlices(ctx, w, h) {
     ctx.lineTo(Math.round(x1) + 0.5, h);
     ctx.stroke();
 
+    const num = String(i + 1);
+    const full = `${num}  ${s.name}`;
+    const label = ctx.measureText(full).width + 8 <= x1 - x0 - 4 ? full : num;
     ctx.fillStyle = col;
-    ctx.fillRect(x0, RULER, Math.min(x1 - x0, 22), 13);
+    ctx.fillRect(x0, RULER, Math.min(x1 - x0, ctx.measureText(label).width + 8), 13);
     ctx.fillStyle = '#fff';
-    ctx.fillText(String(i + 1), x0 + 4, RULER + 2);
+    ctx.fillText(label, x0 + 4, RULER + 2);
   });
 }
 
@@ -698,6 +702,7 @@ function drawMain() {
   }
 
   drawRuler(ctx, w);
+  drawHover(ctx, w, h);
 
   // Playhead last so nothing hides it.
   const p = state.cursor;
@@ -710,6 +715,40 @@ function drawMain() {
     ctx.lineTo(x, h);
     ctx.stroke();
   }
+}
+
+// Where bar and beat counting starts, 1 based like every DAW.
+function fmtBarBeat(t) {
+  const spb = secPerBeat();
+  if (!spb) return '';
+  const beats = Math.floor((t - offset()) / spb + 1e-6);
+  if (beats < 0) return '';
+  return `${Math.floor(beats / bpb()) + 1}.${(beats % bpb()) + 1}`;
+}
+
+function drawHover(ctx, w, h) {
+  const t = state.hover;
+  if (t == null || t < state.view.start || t > state.view.end) return;
+  const x = Math.round(timeToX(t, w)) + 0.5;
+  ctx.strokeStyle = cssVar('--ink-soft');
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(x, RULER);
+  ctx.lineTo(x, h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const bb = fmtBarBeat(t);
+  const text = bb ? `${bb}  ${fmtTime(t)}` : fmtTime(t);
+  ctx.font = '600 10px "JetBrains Mono", monospace';
+  ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(text).width + 10;
+  const lx = Math.min(Math.max(0, x - tw / 2), w - tw);
+  ctx.fillStyle = cssVar('--ink');
+  ctx.fillRect(lx, 3, tw, RULER - 6);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(text, lx + 5, RULER / 2);
 }
 
 function drawOverview() {
@@ -812,9 +851,11 @@ waveCv.addEventListener('pointerdown', (e) => {
 });
 
 waveCv.addEventListener('pointermove', (e) => {
-  if (!drag || !state.buffer) return;
+  if (!state.buffer) return;
   const r = waveCv.getBoundingClientRect();
   const x = e.clientX - r.left;
+  state.hover = xToTime(x, r.width);
+  if (!drag) { if (!state.playing) draw(); return; }
   const t = snapTime(Math.max(0, Math.min(state.buffer.duration, xToTime(x, r.width))));
 
   if (drag.mode === 'edge') {
@@ -839,6 +880,11 @@ waveCv.addEventListener('pointerup', () => {
   drag = null;
   markDirty();
   draw();
+});
+
+waveCv.addEventListener('pointerleave', () => {
+  state.hover = null;
+  if (!state.playing) draw();
 });
 
 waveCv.addEventListener('dblclick', (e) => {
