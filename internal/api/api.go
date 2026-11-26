@@ -2,6 +2,7 @@
 package api
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -32,10 +33,11 @@ type API struct {
 	cfg   config.Config
 	st    *store.Store
 	media *media.Media
+	jobs  *jobs
 }
 
 func New(cfg config.Config, st *store.Store, m *media.Media) *API {
-	return &API{cfg: cfg, st: st, media: m}
+	return &API{cfg: cfg, st: st, media: m, jobs: newJobs()}
 }
 
 func (a *API) Routes() http.Handler {
@@ -51,6 +53,8 @@ func (a *API) Routes() http.Handler {
 	mux.HandleFunc("GET /api/sources/{id}/audio", a.guard(a.sourceAudio))
 	mux.HandleFunc("POST /api/sources/{id}/stems", a.guard(a.sourceStems))
 	mux.HandleFunc("DELETE /api/sources/{id}", a.guard(a.deleteSource))
+
+	mux.HandleFunc("GET /api/jobs/{id}", a.guard(a.getJob))
 
 	mux.HandleFunc("GET /api/projects", a.guard(a.listProjects))
 	mux.HandleFunc("POST /api/projects", a.guard(a.createProject))
@@ -216,27 +220,31 @@ func (a *API) linkSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	info, err := a.media.FromURL(r.Context(), body.URL)
-	if err != nil {
-		fail(w, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	src, err := a.st.CreateSource(r.Context(), store.Source{
-		Title:      info.Title,
-		Origin:     "link",
-		SourceURL:  body.URL,
-		FileName:   info.FileName,
-		Duration:   info.Duration,
-		SampleRate: info.SampleRate,
-		Channels:   info.Channels,
-		SizeBytes:  info.SizeBytes,
+	id, err := a.jobs.start(func(ctx context.Context) (any, error) {
+		info, err := a.media.FromURL(ctx, body.URL)
+		if err != nil {
+			return nil, err
+		}
+		src, err := a.st.CreateSource(ctx, store.Source{
+			Title:      info.Title,
+			Origin:     "link",
+			SourceURL:  body.URL,
+			FileName:   info.FileName,
+			Duration:   info.Duration,
+			SampleRate: info.SampleRate,
+			Channels:   info.Channels,
+			SizeBytes:  info.SizeBytes,
+		})
+		if err != nil {
+			return nil, broke(err)
+		}
+		return src, nil
 	})
 	if err != nil {
 		oops(w, err)
 		return
 	}
-	ok(w, src)
+	a.accepted(w, id)
 }
 
 func (a *API) sourceAudio(w http.ResponseWriter, r *http.Request) {
@@ -508,8 +516,13 @@ func notFound(w http.ResponseWriter, err error) {
 }
 
 func oops(w http.ResponseWriter, err error) {
+	fail(w, http.StatusInternalServerError, broke(err).Error())
+}
+
+// broke logs the real error and returns the one the user gets to see.
+func broke(err error) error {
 	log.Printf("error: %v", err)
-	fail(w, http.StatusInternalServerError, "Something broke on the server. Check the logs.")
+	return errors.New("Something broke on the server. Check the logs.")
 }
 
 func safeFileName(s string) string {
