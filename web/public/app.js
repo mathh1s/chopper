@@ -972,6 +972,7 @@ function setSaveState(kind) {
   const el = $('#save-state');
   el.textContent = SAVE_TEXT[kind];
   el.dataset.state = kind;
+  $('#btn-save').disabled = kind === 'none';
 }
 
 let autosaveT = 0;
@@ -1914,7 +1915,43 @@ async function refreshLibrary() {
   renderLibrary();
 }
 
+function fmtAgo(iso) {
+  const sec = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (!isFinite(sec)) return '';
+  if (sec < 60) return 'just now';
+  const steps = [[60, 'min'], [24, 'h'], [7, 'd'], [Infinity, 'w']];
+  let v = sec / 60;
+  for (const [n, unit] of steps) {
+    if (v < n) return `${Math.floor(v)} ${unit} ago`;
+    v /= n;
+  }
+  return '';
+}
+
+function renderRecent() {
+  const list = $('#recent-list');
+  const recent = state.projects.slice(0, 6);
+  $('#recent').hidden = !recent.length;
+  list.innerHTML = '';
+  recent.forEach((p) => {
+    const b = document.createElement('button');
+    b.className = 'card recent-item';
+    b.innerHTML = `
+      <b>${escapeAttr(p.name)}</b>
+      <small>${p.bpm ? p.bpm.toFixed(1) + ' BPM · ' : ''}${fmtAgo(p.updated_at)}</small>`;
+    b.addEventListener('click', async () => {
+      try {
+        await openProject(await api(`/api/projects/${p.id}`));
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+    list.appendChild(b);
+  });
+}
+
 function renderLibrary() {
+  renderRecent();
   const ps = $('#lib-projects');
   ps.innerHTML = '';
   if (!state.projects.length) {
