@@ -1549,6 +1549,14 @@ function dropOrphanEvents() {
 
 /* ==== keyboard ==== */
 
+function toggleKeys(show) {
+  const el = $('#keys');
+  el.hidden = show === undefined ? !el.hidden : !show;
+}
+$('#btn-keys').addEventListener('click', () => toggleKeys(true));
+$('#btn-close-keys').addEventListener('click', () => toggleKeys(false));
+$('#keys').addEventListener('click', (e) => { if (e.target.id === 'keys') toggleKeys(false); });
+
 // One snap step, or one bar with shift. Without a tempo there is no grid, so fall
 // back to a tenth of a second and a full second.
 function nudgeCursor(dir, bar) {
@@ -1599,8 +1607,10 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (e.key === '?') { toggleKeys(); return; }
   if (e.key === 'Escape') {
-    if (!$('#library').hidden) closeLibrary();
+    if (!$('#keys').hidden) toggleKeys(false);
+    else if (!$('#library').hidden) closeLibrary();
     else if (state.selection) { state.selection = null; syncSelection(); draw(); }
     return;
   }

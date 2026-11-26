@@ -137,10 +137,10 @@
             <canvas id="wave"></canvas>
             <div class="wave-legend">
               <span><kbd>space</kbd> play</span>
-              <span><kbd>L</kbd> loop</span>
               <span><kbd>S</kbd> slice selection</span>
-              <span><kbd>1</kbd> to <kbd>9</kbd> trigger pad</span>
-              <span><kbd>scroll</kbd> pan · <kbd>ctrl</kbd>+<kbd>scroll</kbd> zoom</span>
+              <span><kbd>1</kbd> to <kbd>0</kbd> pads</span>
+              <span><kbd>ctrl</kbd>+<kbd>scroll</kbd> zoom</span>
+              <button class="legend-more" id="btn-keys"><kbd>?</kbd> all shortcuts</button>
             </div>
           </div>
 
@@ -365,6 +365,49 @@
     </div>
   </aside>
   <div id="scrim" class="scrim" hidden></div>
+
+  <div id="keys" class="overlay" hidden>
+    <div class="card keys-card">
+      <div class="lib-head">
+        <h2>Shortcuts</h2>
+        <button class="btn btn-ghost btn-sq" id="btn-close-keys">✕</button>
+      </div>
+      <div class="keys-cols">
+        <dl>
+          <dt>Playback</dt>
+          <dd><kbd>space</kbd> play or pause</dd>
+          <dd><kbd>L</kbd> loop</dd>
+          <dd><kbd>R</kbd> reverse</dd>
+          <dd><kbd>←</kbd> <kbd>→</kbd> move the cursor one snap step</dd>
+          <dd><kbd>shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> move one bar</dd>
+        </dl>
+        <dl>
+          <dt>Chopping</dt>
+          <dd>drag on the waveform to select</dd>
+          <dd><kbd>S</kbd> slice the selection</dd>
+          <dd><kbd>[</kbd> <kbd>]</kbd> pull the selection start or end in</dd>
+          <dd><kbd>shift</kbd> + <kbd>[</kbd> <kbd>]</kbd> push it out</dd>
+          <dd>double click a chop to select it</dd>
+          <dd><kbd>del</kbd> delete the active chop</dd>
+          <dd><kbd>esc</kbd> clear the selection</dd>
+        </dl>
+        <dl>
+          <dt>View</dt>
+          <dd><kbd>scroll</kbd> pan</dd>
+          <dd><kbd>ctrl</kbd> + <kbd>scroll</kbd> zoom at the mouse</dd>
+          <dd><kbd>+</kbd> <kbd>-</kbd> zoom at the cursor</dd>
+          <dd><kbd>F</kbd> fit the whole track</dd>
+        </dl>
+        <dl>
+          <dt>Pads and project</dt>
+          <dd><kbd>1</kbd> to <kbd>0</kbd> play a pad while held</dd>
+          <dd><kbd>shift</kbd> + digit loop that chop</dd>
+          <dd><kbd>ctrl</kbd> + <kbd>S</kbd> save</dd>
+          <dd><kbd>?</kbd> this list</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast" hidden></div>
 
