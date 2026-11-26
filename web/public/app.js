@@ -72,6 +72,15 @@ async function api(path, opts = {}) {
   return data;
 }
 
+async function waitJob(job) {
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 1500));
+    const j = await api(`/api/jobs/${job}`);
+    if (j.status === 'done') return j.result;
+    if (j.status === 'failed') throw new Error(j.error);
+  }
+}
+
 /* ==== chrome ==== */
 
 function toast(msg, ms = 2200) {
@@ -1725,7 +1734,8 @@ $('#btn-fetch').addEventListener('click', async () => {
   $('#load-err').textContent = '';
   busy(true, 'Fetching audio…', 'yt-dlp is pulling the best audio stream, then ffmpeg converts it to wav. A few minutes on a long track.');
   try {
-    const src = await api('/api/sources/link', { method: 'POST', body: JSON.stringify({ url }) });
+    const { job } = await api('/api/sources/link', { method: 'POST', body: JSON.stringify({ url }) });
+    const src = await waitJob(job);
     await refreshLibrary();
     if (state.project) await addSourceToProject(src);
     else await newProjectFromSource(src);
