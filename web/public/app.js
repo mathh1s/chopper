@@ -1014,8 +1014,66 @@ $('#sel-end').addEventListener('change', readSelectionInputs);
 
 /* ==== slices ==== */
 
-function markDirty() {
+// ==== undo ====
+
+// Snapshots of the chops and the take, taken whenever an edit marks the project dirty.
+// markDirty also fires for things that change neither, so identical snapshots are
+// skipped instead of becoming undo steps that do nothing.
+const history = { past: [], future: [], cur: '', hold: 0 };
+
+// Runs fn as one undo step, for cuts that add many chops in a loop.
+function batchEdit(fn) {
+  history.hold++;
+  try { fn(); } finally {
+    history.hold--;
+    recordHistory();
+  }
+}
+
+function snapshot() {
+  return JSON.stringify({ slices: state.project.slices, events: state.project.events || [] });
+}
+
+function resetHistory() {
+  history.past = [];
+  history.future = [];
+  history.cur = state.project ? snapshot() : '';
+}
+
+function recordHistory() {
+  if (history.hold) return;
+  const now = snapshot();
+  if (now === history.cur) return;
+  history.past.push(history.cur);
+  if (history.past.length > 200) history.past.shift();
+  history.future = [];
+  history.cur = now;
+}
+
+function stepHistory(back) {
   if (!state.project) return;
+  const from = back ? history.past : history.future;
+  const to = back ? history.future : history.past;
+  if (!from.length) { toast(back ? 'Nothing to undo.' : 'Nothing to redo.', 1200); return; }
+  to.push(history.cur);
+  history.cur = from.pop();
+  const snap = JSON.parse(history.cur);
+  state.project.slices = snap.slices;
+  state.project.events = snap.events;
+  state.activeSlice = -1;
+  markDirty(true);
+  renderSlices();
+  renderSourceTabs();
+  renderPerf();
+  draw();
+  toast(back ? 'Undone.' : 'Redone.', 900);
+}
+
+// fromHistory is set when undo or redo itself changed the project, which must not
+// be recorded as a new step.
+function markDirty(fromHistory) {
+  if (!state.project) return;
+  if (fromHistory !== true) recordHistory();
   state.dirty = true;
   state.rev++;
   setSaveState('unsaved');
@@ -1241,7 +1299,9 @@ function evenChop() {
   const n = Math.max(1, Math.min(128, parseInt($('#even-n').value, 10) || 8));
   const s = state.selection || { start: 0, end: state.buffer.duration };
   const step = (s.end - s.start) / n;
-  for (let i = 0; i < n; i++) addSlice(s.start + i * step, s.start + (i + 1) * step, `Chop ${i + 1}`);
+  batchEdit(() => {
+    for (let i = 0; i < n; i++) addSlice(s.start + i * step, s.start + (i + 1) * step, `Chop ${i + 1}`);
+  });
   toast(`Cut ${n} even chops.`);
 }
 
@@ -1257,12 +1317,14 @@ function gridChop() {
   if (t < s.start - 1e-6) t += step;
 
   let made = 0;
-  while (t + step <= s.end + 1e-6) {
-    addSlice(t, t + step);
-    t += step;
-    made++;
-    if (made > 512) break;
-  }
+  batchEdit(() => {
+    while (t + step <= s.end + 1e-6) {
+      addSlice(t, t + step);
+      t += step;
+      made++;
+      if (made > 512) break;
+    }
+  });
   toast(made ? `Cut ${made} chops on the grid.` : 'That region is shorter than one grid step.');
 }
 
@@ -1287,10 +1349,12 @@ function transientChop() {
   }
   if (!hits.length) { toast('No transients above that threshold. Lower the slider.'); return; }
 
-  for (let i = 0; i < hits.length; i++) {
-    const end = i + 1 < hits.length ? hits[i + 1] : s.end;
-    addSlice(hits[i], end);
-  }
+  batchEdit(() => {
+    for (let i = 0; i < hits.length; i++) {
+      const end = i + 1 < hits.length ? hits[i + 1] : s.end;
+      addSlice(hits[i], end);
+    }
+  });
   toast(`Cut ${hits.length} chops on transients.`);
 }
 
@@ -1675,6 +1739,16 @@ window.addEventListener('keydown', (e) => {
     else if (state.selection) { state.selection = null; syncSelection(); draw(); }
     return;
   }
+  if (mod && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    stepHistory(!e.shiftKey);
+    return;
+  }
+  if (mod && e.key.toLowerCase() === 'y') {
+    e.preventDefault();
+    stepHistory(false);
+    return;
+  }
   if (!state.buffer) return;
   if (mod) return;
 
@@ -1817,6 +1891,7 @@ async function openProject(project) {
 
     switchSource(state.project.sources[0].source_id);
     renderPerf();
+    resetHistory();
     closeLibrary();
   } catch (err) {
     toastError(err.message);
@@ -1859,6 +1934,7 @@ async function addSourceToProject(src) {
     await ensureBank(src.id);
     switchSource(src.id);
     renderPerf();
+    resetHistory();
     closeLibrary();
     toast(`"${src.title}" added. Its chops share the same pads.`);
   } catch (err) {
@@ -1886,6 +1962,7 @@ async function removeSourceFromProject(sourceID) {
     state.banks.delete(sourceID);
     switchSource(state.project.sources[0].source_id);
     renderPerf();
+    resetHistory();
   } catch (err) {
     toastError(err.message);
   }
