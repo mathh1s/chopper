@@ -1040,26 +1040,28 @@ function renderSlices() {
     });
     tr.querySelector('[data-a=play]').addEventListener('click', () => playSlice(i, false));
     tr.querySelector('[data-a=loop]').addEventListener('click', () => playSlice(i, true));
-    tr.querySelector('[data-a=del]').addEventListener('click', () => {
-      slices.splice(i, 1);
-      state.activeSlice = -1;
-      // Events index into the slice list, so shift them and drop the dead ones.
-      if (state.project.events) {
-        state.project.events = state.project.events
-          .filter((e) => e.slice_idx !== i)
-          .map((e) => (e.slice_idx > i ? { ...e, slice_idx: e.slice_idx - 1 } : e));
-      }
-      markDirty();
-      renderSlices();
-      renderPerf();
-      draw();
-    });
+    tr.querySelector('[data-a=del]').addEventListener('click', () => deleteSlice(i));
 
     tbody.appendChild(tr);
   });
 
   renderPads();
   if (state.project && typeof drawLane === 'function') drawLane();
+}
+
+function deleteSlice(i) {
+  const slices = state.project.slices;
+  if (!slices[i]) return;
+  slices.splice(i, 1);
+  state.activeSlice = -1;
+  // Events index into the slice list, so shift them and drop the dead ones.
+  state.project.events = (state.project.events || [])
+    .filter((e) => e.slice_idx !== i)
+    .map((e) => (e.slice_idx > i ? { ...e, slice_idx: e.slice_idx - 1 } : e));
+  markDirty();
+  renderSlices();
+  renderPerf();
+  draw();
 }
 
 function escapeAttr(s) {
@@ -1491,11 +1493,7 @@ window.addEventListener('keydown', (e) => {
   if (k === '-') { zoomAt(state.cursor, 1.7); return; }
 
   if (e.key === 'Delete' || e.key === 'Backspace') {
-    if (state.activeSlice >= 0) {
-      state.project.slices.splice(state.activeSlice, 1);
-      state.activeSlice = -1;
-      markDirty(); renderSlices(); draw();
-    }
+    if (state.activeSlice >= 0) deleteSlice(state.activeSlice);
     return;
   }
 
