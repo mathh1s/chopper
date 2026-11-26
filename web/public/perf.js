@@ -419,13 +419,40 @@ $('#bars').addEventListener('change', (e) => {
   if (perf.playing) startPerf(perf.recording);
 });
 
-$('#quantize').addEventListener('change', (e) => {
-  const v = e.target.value;
+// These are how you like to play, not part of a project, so they live in the
+// browser. Storage can throw (private mode, blocked cookies), hence the guards.
+const PREFS_KEY = 'chopper.perf';
+
+function savePerfPrefs() {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({
+      quantize: $('#quantize').value, metronome: perf.metronome, countIn: perf.countIn,
+    }));
+  } catch (_) { /* not remembered, nothing else breaks */ }
+}
+
+function applyQuantize(v) {
   perf.quantize = v !== '0';
   if (perf.quantize) perf.qBeats = Number(v);
-});
-$('#metronome').addEventListener('change', (e) => { perf.metronome = e.target.checked; });
-$('#count-in').addEventListener('change', (e) => { perf.countIn = e.target.checked; });
+}
+
+function loadPerfPrefs() {
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null'); } catch (_) { p = null; }
+  if (!p) return;
+  const q = $('#quantize');
+  if (typeof p.quantize === 'string' && [...q.options].some((o) => o.value === p.quantize)) {
+    q.value = p.quantize;
+    applyQuantize(p.quantize);
+  }
+  if (typeof p.metronome === 'boolean') { perf.metronome = p.metronome; $('#metronome').checked = p.metronome; }
+  if (typeof p.countIn === 'boolean') { perf.countIn = p.countIn; $('#count-in').checked = p.countIn; }
+}
+
+$('#quantize').addEventListener('change', (e) => { applyQuantize(e.target.value); savePerfPrefs(); });
+$('#metronome').addEventListener('change', (e) => { perf.metronome = e.target.checked; savePerfPrefs(); });
+$('#count-in').addEventListener('change', (e) => { perf.countIn = e.target.checked; savePerfPrefs(); });
+loadPerfPrefs();
 
 /* ==== bounce ==== */
 
