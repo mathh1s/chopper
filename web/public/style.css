@@ -454,6 +454,11 @@ table.slices td.c-t input { font-family: var(--mono); text-align: right; }
   .topbar-mid { order: 3; width: 100%; }
   #wave { height: 220px; }
   .transport { position: static; }
+  .topbar-mid { flex-basis: 100%; }
+  .tp-mix { min-width: 100%; flex-wrap: wrap; }
+  .tp-mix .field, .tp-mix .tp-speed, .tp-mix .tp-pitch, .tp-mix .tp-vol { min-width: 100%; }
+  .grid-row .field { min-width: 110px; }
+  table.slices { min-width: 680px; }
 }
 
 /* ==== pitch, reverse, bake ==== */
