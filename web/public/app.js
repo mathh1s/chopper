@@ -904,6 +904,8 @@ waveCv.addEventListener('pointerup', () => {
   if (drag && drag.mode === 'sel' && !drag.moved) {
     state.selection = null;
     syncSelection();
+    // A plain click while playing is a seek, not just a cursor move behind the playhead.
+    if (state.playing) playRegion(drag.anchor, null, false, { reverse: state.reverse });
   }
   drag = null;
   markDirty();
