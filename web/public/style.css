@@ -120,6 +120,7 @@ input[type=number] { font-family: var(--mono); font-weight: 600; }
 input.num-inline { width: 6.5em; padding: 1px 5px; font-size: 11px; }
 .row { display: flex; gap: 6px; align-items: center; }
 .row > input { flex: 1; }
+.row > input[type=number] { flex: 0 0 84px; }
 
 .card {
   background: var(--card);
@@ -316,7 +317,7 @@ table.slices th {
 table.slices td { padding: 5px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 table.slices tr:last-child td { border-bottom: none; }
 table.slices tr.active td { background: rgba(28, 37, 71, .08); }
-.c-idx { width: 42px; }
+.c-idx { width: 46px; white-space: nowrap; }
 .c-t { width: 104px; }
 .c-bars { width: 92px; }
 .c-act { width: 130px; }
