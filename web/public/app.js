@@ -1377,6 +1377,35 @@ $('#btn-offset-here').addEventListener('click', () => {
   toast('Downbeat moved to the cursor.');
 });
 
+// opts: { res, key, detected, error }. Only a fresh detect has a confidence, a
+// reopened project only remembers the key.
+function renderAnalysis(opts) {
+  const el = $('#analysis');
+  if (opts.error) {
+    el.innerHTML = `<span class="chip chip-lo">Analysis failed: ${escapeAttr(opts.error)}</span>`;
+    return;
+  }
+  const chips = [];
+  const r = opts.res;
+  if (r) {
+    const lvl = r.confidence >= 0.6 ? 'hi' : r.confidence >= 0.35 ? 'mid' : 'lo';
+    chips.push(`<span class="chip chip-${lvl}" title="confidence">${r.bpm.toFixed(2)} BPM · ${(r.confidence * 100).toFixed(0)}%</span>`);
+    chips.push(`<span class="chip">downbeat ${r.offset.toFixed(3)} s</span>`);
+  } else if (opts.detected) {
+    chips.push('<span class="chip chip-lo">no tempo found</span>');
+  }
+  if (opts.key) chips.push(`<span class="chip">${escapeAttr(opts.key)}</span>`);
+  else if (opts.detected) chips.push('<span class="chip chip-lo">no key found</span>');
+
+  if (!chips.length) {
+    el.innerHTML = '<span class="analysis-hint">Run detect to fill this in.</span>';
+    return;
+  }
+  el.innerHTML = chips.join('') + (opts.detected
+    ? '<span class="analysis-hint">These are guesses. If the grid drifts from the waveform, try ×2 or ÷2.</span>'
+    : '');
+}
+
 function setBpm(v) {
   const ps = activePS();
   if (!ps || !isFinite(v) || v <= 0) return;
@@ -1424,21 +1453,14 @@ $('#btn-detect').addEventListener('click', () => {
       }
       const key = detectKey();
       if (ps) ps.detected_key = key || '';
-      $('#analysis').textContent = [
-        res ? `tempo    ${res.bpm.toFixed(2)} BPM  (confidence ${(res.confidence * 100).toFixed(0)}%)` : 'tempo    not found',
-        res ? `downbeat ${res.offset.toFixed(3)} s` : '',
-        key ? `key      ${key}` : 'key      not found',
-        '',
-        'Detection guesses. Check the grid against the waveform,',
-        'and use x2 / /2 if it locked onto the wrong metre.',
-      ].filter(Boolean).join('\n');
+      renderAnalysis({ res, key, detected: true });
       markDirty();
       renderSlices();
       renderSourceTabs();
       applyRate();
       draw();
     } catch (err) {
-      $('#analysis').textContent = `Analysis failed: ${err.message}`;
+      renderAnalysis({ error: err.message });
     } finally {
       busy(false);
     }
@@ -1576,9 +1598,7 @@ function switchSource(sourceID) {
   $('#pitch').value = String(Number(ps.pitch) || 0);
   $('#sync').checked = !!ps.sync;
   paintPitchLabel();
-  $('#analysis').textContent = ps.detected_key
-    ? `key      ${ps.detected_key}`
-    : 'Run detect to fill this in.';
+  renderAnalysis({ key: ps.detected_key });
 
   syncSelection();
   syncTransport();
