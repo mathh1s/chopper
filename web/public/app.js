@@ -1131,7 +1131,7 @@ function renderPads() {
   for (let i = 0; i < count; i++) {
     const s = slices[i];
     const b = document.createElement('button');
-    b.className = 'pad' + (s ? '' : ' empty');
+    b.className = 'pad' + (s ? '' : ' empty') + (s && i === state.activeSlice ? ' active' : '');
     b.dataset.i = String(i);
     const key = i < 9 ? String(i + 1) : (i === 9 ? '0' : '');
     const ps = s ? psFor(s.source_id) : null;
@@ -1140,7 +1140,7 @@ function renderPads() {
       <span class="pad-name">${s ? escapeAttr(s.name) : ''}${s && s.reverse ? ' ◀' : ''}</span>
       <span class="pad-foot">
         <span class="pad-src">${escapeAttr(src)}</span>
-        <span class="pad-key">${key}</span>
+        ${key ? `<span class="pad-key">${key}</span>` : ''}
       </span>`;
     if (s) {
       b.style.background = s.color || PALETTE[i % PALETTE.length];

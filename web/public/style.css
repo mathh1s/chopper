@@ -304,8 +304,19 @@ input.num-inline#target-bpm { width: 5.5em; }
 }
 .pad > * { position: relative; }
 .pad:active, .pad.hit { transform: translateY(2px); box-shadow: none; filter: brightness(1.12); }
-.pad.empty { background: var(--panel-deep); color: var(--ink-soft); opacity: .6; cursor: default; }
-.pad-key { font-family: var(--mono); font-size: 10px; opacity: .7; }
+.pad.empty {
+  background: transparent; color: var(--ink-soft);
+  border: 1.5px dashed var(--line-hard); box-shadow: none;
+  cursor: default;
+}
+.pad.empty:active { transform: none; filter: none; }
+.pad.active { outline: 3px solid var(--ink); outline-offset: 2px; }
+.pad-key {
+  font-family: var(--mono); font-size: 10px; line-height: 1;
+  padding: 2px 5px; border-radius: 4px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.pad.empty .pad-key { background: var(--panel-deep); }
 .pad-name { line-height: 1.15; word-break: break-word; }
 
 /* ==== slices table ==== */
