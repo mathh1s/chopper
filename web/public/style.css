@@ -185,8 +185,19 @@ input.num-inline { width: 6.5em; padding: 1px 5px; font-size: 11px; }
 .topbar-right { display: flex; gap: 8px; }
 
 /* ==== layout ==== */
-.editor { padding: 18px; max-width: 1360px; margin: 0 auto; }
+.editor { padding: 18px; max-width: 1600px; margin: 0 auto; }
 #bench { display: flex; flex-direction: column; gap: 14px; }
+.deck { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.deck-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* The pads are what you play while you look at the waveform, so on a wide screen
+   they sit beside it instead of three cards further down. */
+@media (min-width: 1200px) {
+  .deck { grid-template-columns: minmax(0, 1fr) 440px; align-items: stretch; }
+  .deck .wave-card { flex: 1; display: flex; flex-direction: column; }
+  .deck #wave { flex: 1 1 300px; min-height: 300px; height: 0; }
+  .deck .pads { grid-template-columns: repeat(4, 1fr); }
+}
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
 /* ==== empty ==== */

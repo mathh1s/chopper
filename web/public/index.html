@@ -67,73 +67,128 @@
 
       <div class="source-tabs" id="source-tabs"></div>
 
-      <div class="card overview-card">
-        <canvas id="overview"></canvas>
-      </div>
+      <div class="deck">
+        <div class="deck-main">
 
-      <div class="card wave-card">
-        <canvas id="wave"></canvas>
-        <div class="wave-legend">
-          <span><kbd>space</kbd> play</span>
-          <span><kbd>L</kbd> loop</span>
-          <span><kbd>S</kbd> slice selection</span>
-          <span><kbd>1</kbd> to <kbd>9</kbd> trigger pad</span>
-          <span><kbd>scroll</kbd> pan · <kbd>ctrl</kbd>+<kbd>scroll</kbd> zoom</span>
-        </div>
-      </div>
+          <div class="card overview-card">
+            <canvas id="overview"></canvas>
+          </div>
 
-      <div class="transport card">
-        <div class="tp-group">
-          <button class="btn btn-primary btn-play" id="btn-play">Play</button>
-          <button class="btn" id="btn-stop">Stop</button>
-          <button class="btn toggle" id="btn-loop">Loop</button>
-          <button class="btn toggle" id="btn-reverse">Reverse</button>
-        </div>
-
-        <div class="tp-group">
-          <label class="field">
-            <span>Selection</span>
-            <div class="sel-readout">
-              <input id="sel-start" class="mono" value="0.000">
-              <em>to</em>
-              <input id="sel-end" class="mono" value="0.000">
+          <div class="card wave-card">
+            <canvas id="wave"></canvas>
+            <div class="wave-legend">
+              <span><kbd>space</kbd> play</span>
+              <span><kbd>L</kbd> loop</span>
+              <span><kbd>S</kbd> slice selection</span>
+              <span><kbd>1</kbd> to <kbd>9</kbd> trigger pad</span>
+              <span><kbd>scroll</kbd> pan · <kbd>ctrl</kbd>+<kbd>scroll</kbd> zoom</span>
             </div>
-          </label>
-          <div class="sel-meta" id="sel-meta">no selection</div>
+          </div>
+
+          <div class="transport card">
+            <div class="tp-group">
+              <button class="btn btn-primary btn-play" id="btn-play">Play</button>
+              <button class="btn" id="btn-stop">Stop</button>
+              <button class="btn toggle" id="btn-loop">Loop</button>
+              <button class="btn toggle" id="btn-reverse">Reverse</button>
+            </div>
+
+            <div class="tp-group">
+              <label class="field">
+                <span>Selection</span>
+                <div class="sel-readout">
+                  <input id="sel-start" class="mono" value="0.000">
+                  <em>to</em>
+                  <input id="sel-end" class="mono" value="0.000">
+                </div>
+              </label>
+              <div class="sel-meta" id="sel-meta">no selection</div>
+            </div>
+
+            <div class="tp-group">
+              <label class="field">
+                <span>Zoom</span>
+                <div class="row">
+                  <button class="btn btn-sq" id="btn-zoom-out">−</button>
+                  <button class="btn btn-sq" id="btn-zoom-in">+</button>
+                  <button class="btn" id="btn-zoom-fit">Fit</button>
+                  <button class="btn" id="btn-zoom-sel">To selection</button>
+                </div>
+              </label>
+            </div>
+
+            <div class="tp-group">
+              <label class="field">
+                <span>Speed <input type="number" id="rate-val" class="num-inline" min="0.5" max="2" step="0.001" value="1">× <em id="rate-semi" class="mono"></em></span>
+                <input type="range" id="rate" min="0.5" max="2" step="0.001" value="1">
+              </label>
+              <label class="field">
+                <span>
+                  Pitch <input type="number" id="pitch-val" class="num-inline" min="-24" max="24" step="0.1" value="0"> st
+                  <em class="pitch-mode">
+                    <input type="checkbox" id="pitch-linked">
+                    <label for="pitch-linked">tie to speed</label>
+                  </em>
+                </span>
+                <input type="range" id="pitch" min="-24" max="24" step="0.5" value="0">
+              </label>
+              <label class="field">
+                <span>Volume</span>
+                <input type="range" id="volume" min="0" max="1" step="0.01" value="0.9">
+              </label>
+            </div>
+          </div>
+
         </div>
 
-        <div class="tp-group">
-          <label class="field">
-            <span>Zoom</span>
+        <div class="card pads-card">
+          <div class="slices-head">
+            <h3>Pad bank <span class="hint">chops layer, they do not cut each other off</span></h3>
             <div class="row">
-              <button class="btn btn-sq" id="btn-zoom-out">−</button>
-              <button class="btn btn-sq" id="btn-zoom-in">+</button>
-              <button class="btn" id="btn-zoom-fit">Fit</button>
-              <button class="btn" id="btn-zoom-sel">To selection</button>
+              <button class="btn btn-primary" id="btn-perf-play">Play</button>
+              <button class="btn toggle" id="btn-perf-rec">Record</button>
+              <button class="btn" id="btn-perf-stop">Stop</button>
+              <button class="btn btn-ghost" id="btn-perf-undo">Undo hit</button>
+              <button class="btn btn-ghost" id="btn-perf-clear">Clear take</button>
             </div>
-          </label>
+          </div>
+
+          <div class="grid-row">
+            <label class="field">
+              <span>Loop (bars)</span>
+              <input id="bars" class="mono" type="number" min="1" max="16" value="4">
+            </label>
+            <label class="field">
+              <span>Quantize</span>
+              <select id="quantize">
+                <option value="0">Off</option>
+                <option value="1">1/4</option>
+                <option value="0.5">1/8</option>
+                <option value="0.25" selected>1/16</option>
+                <option value="0.125">1/32</option>
+              </select>
+            </label>
+            <label class="bake"><input type="checkbox" id="metronome" checked> metronome</label>
+            <label class="bake"><input type="checkbox" id="count-in" checked> count in</label>
+            <div class="sel-meta" id="event-count">0 hits</div>
+          </div>
+
+          <canvas id="lane"></canvas>
+
+          <div class="pads" id="pads"></div>
+
+          <div class="grid-row">
+            <label class="field">
+              <span>Bounce how many loops</span>
+              <div class="row">
+                <input id="bounce-loops" class="mono" type="number" min="1" max="16" value="2">
+                <button class="btn btn-primary" id="btn-bounce">Bounce take (WAV)</button>
+                <button class="btn" id="btn-midi">MIDI</button>
+              </div>
+            </label>
+          </div>
         </div>
 
-        <div class="tp-group">
-          <label class="field">
-            <span>Speed <input type="number" id="rate-val" class="num-inline" min="0.5" max="2" step="0.001" value="1">× <em id="rate-semi" class="mono"></em></span>
-            <input type="range" id="rate" min="0.5" max="2" step="0.001" value="1">
-          </label>
-          <label class="field">
-            <span>
-              Pitch <input type="number" id="pitch-val" class="num-inline" min="-24" max="24" step="0.1" value="0"> st
-              <em class="pitch-mode">
-                <input type="checkbox" id="pitch-linked">
-                <label for="pitch-linked">tie to speed</label>
-              </em>
-            </span>
-            <input type="range" id="pitch" min="-24" max="24" step="0.5" value="0">
-          </label>
-          <label class="field">
-            <span>Volume</span>
-            <input type="range" id="volume" min="0" max="1" step="0.01" value="0.9">
-          </label>
-        </div>
       </div>
 
       <div class="cols">
@@ -240,54 +295,6 @@
           </div>
         </div>
 
-      </div>
-
-      <div class="card pads-card">
-        <div class="slices-head">
-          <h3>Pad bank <span class="hint">chops layer, they do not cut each other off</span></h3>
-          <div class="row">
-            <button class="btn btn-primary" id="btn-perf-play">Play</button>
-            <button class="btn toggle" id="btn-perf-rec">Record</button>
-            <button class="btn" id="btn-perf-stop">Stop</button>
-            <button class="btn btn-ghost" id="btn-perf-undo">Undo hit</button>
-            <button class="btn btn-ghost" id="btn-perf-clear">Clear take</button>
-          </div>
-        </div>
-
-        <div class="grid-row">
-          <label class="field">
-            <span>Loop (bars)</span>
-            <input id="bars" class="mono" type="number" min="1" max="16" value="4">
-          </label>
-          <label class="field">
-            <span>Quantize</span>
-            <select id="quantize">
-              <option value="0">Off</option>
-              <option value="1">1/4</option>
-              <option value="0.5">1/8</option>
-              <option value="0.25" selected>1/16</option>
-              <option value="0.125">1/32</option>
-            </select>
-          </label>
-          <label class="bake"><input type="checkbox" id="metronome" checked> metronome</label>
-          <label class="bake"><input type="checkbox" id="count-in" checked> count in</label>
-          <div class="sel-meta" id="event-count">0 hits</div>
-        </div>
-
-        <canvas id="lane"></canvas>
-
-        <div class="pads" id="pads"></div>
-
-        <div class="grid-row">
-          <label class="field">
-            <span>Bounce how many loops</span>
-            <div class="row">
-              <input id="bounce-loops" class="mono" type="number" min="1" max="16" value="2">
-              <button class="btn btn-primary" id="btn-bounce">Bounce take (WAV)</button>
-              <button class="btn" id="btn-midi">MIDI</button>
-            </div>
-          </label>
-        </div>
       </div>
 
       <div class="card slices-card">
