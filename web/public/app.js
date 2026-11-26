@@ -857,6 +857,25 @@ function zoomToSelection() {
 
 let drag = null;
 
+// The selection or chop edge within grabbing distance of x, selection first since
+// it is what you are most likely adjusting.
+function edgeAt(x, w) {
+  const near = (v) => Math.abs(timeToX(v, w) - x) < 6;
+  const sel = state.selection;
+  if (sel) {
+    if (near(sel.start)) return { mode: 'edge', edge: 'start' };
+    if (near(sel.end)) return { mode: 'edge', edge: 'end' };
+  }
+  const slices = state.project ? state.project.slices : [];
+  for (let i = 0; i < slices.length; i++) {
+    const s = slices[i];
+    if (s.source_id !== state.activeSourceId) continue;
+    if (near(s.start_sec)) return { mode: 'slice', i, edge: 'start' };
+    if (near(s.end_sec)) return { mode: 'slice', i, edge: 'end' };
+  }
+  return null;
+}
+
 waveCv.addEventListener('pointerdown', (e) => {
   if (!state.buffer) return;
   const r = waveCv.getBoundingClientRect();
@@ -864,13 +883,8 @@ waveCv.addEventListener('pointerdown', (e) => {
   const t = xToTime(x, r.width);
   waveCv.setPointerCapture(e.pointerId);
 
-  // Grab an existing selection edge if the click is close to it.
-  const sel = state.selection;
-  if (sel) {
-    const px = (v) => timeToX(v, r.width);
-    if (Math.abs(px(sel.start) - x) < 6) { drag = { mode: 'edge', edge: 'start', moved: true }; return; }
-    if (Math.abs(px(sel.end) - x) < 6) { drag = { mode: 'edge', edge: 'end', moved: true }; return; }
-  }
+  const grab = edgeAt(x, r.width);
+  if (grab) { drag = { ...grab, moved: true }; return; }
 
   drag = { mode: 'sel', anchor: snapTime(t), moved: false, x0: x };
   state.selection = null;
@@ -883,9 +897,21 @@ waveCv.addEventListener('pointermove', (e) => {
   const r = waveCv.getBoundingClientRect();
   const x = e.clientX - r.left;
   state.hover = xToTime(x, r.width);
-  if (!drag) { if (!state.playing) draw(); return; }
+  if (!drag) {
+    waveCv.style.cursor = edgeAt(x, r.width) ? 'ew-resize' : '';
+    if (!state.playing) draw();
+    return;
+  }
   const t = snapTime(Math.max(0, Math.min(state.buffer.duration, xToTime(x, r.width))));
 
+  if (drag.mode === 'slice') {
+    // The table is rebuilt on release, rebuilding it on every move is too slow.
+    const s = state.project.slices[drag.i];
+    if (drag.edge === 'start') s.start_sec = Math.min(t, s.end_sec - 0.005);
+    else s.end_sec = Math.max(t, s.start_sec + 0.005);
+    draw();
+    return;
+  }
   if (drag.mode === 'edge') {
     const sel = state.selection;
     if (drag.edge === 'start') sel.start = Math.min(t, sel.end - 0.001);
@@ -907,6 +933,7 @@ waveCv.addEventListener('pointerup', () => {
     // A plain click while playing is a seek, not just a cursor move behind the playhead.
     if (state.playing) playRegion(drag.anchor, null, false, { reverse: state.reverse });
   }
+  if (drag && drag.mode === 'slice') renderSlices();
   drag = null;
   markDirty();
   draw();
