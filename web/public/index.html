@@ -297,13 +297,18 @@
         <div class="slices-head">
           <h3>Slices <span class="hint" id="slice-count">0</span></h3>
           <div class="row">
-            <button class="btn" id="btn-copy">Copy timestamps</button>
-            <button class="btn" id="btn-export-json">JSON</button>
-            <button class="btn" id="btn-export-labels">Audacity labels</button>
-            <button class="btn" id="btn-export-cue">WAV with markers</button>
-            <button class="btn btn-primary" id="btn-export-zip">Slice WAVs (zip)</button>
-            <button class="btn" id="btn-download-src">Full WAV</button>
             <label class="bake"><input type="checkbox" id="bake"> bake speed + pitch</label>
+            <button class="btn btn-primary" id="btn-export-zip">Slice WAVs (zip)</button>
+            <details class="menu" id="export-menu">
+              <summary class="btn">More exports ▾</summary>
+              <div class="menu-pop">
+                <button class="menu-item" id="btn-copy">Copy timestamps</button>
+                <button class="menu-item" id="btn-export-json">JSON</button>
+                <button class="menu-item" id="btn-export-labels">Audacity labels</button>
+                <button class="menu-item" id="btn-export-cue">WAV with markers</button>
+                <button class="menu-item" id="btn-download-src">Full WAV</button>
+              </div>
+            </details>
           </div>
         </div>
         <div class="table-wrap">

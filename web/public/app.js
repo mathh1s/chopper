@@ -107,6 +107,14 @@ function showApp() {
   $('#app').hidden = false;
 }
 
+// A details menu stays open until its summary is clicked again. Picking an item or
+// clicking anywhere else should close it, like every other menu does.
+document.addEventListener('click', (e) => {
+  for (const m of $$('details.menu[open]')) {
+    if (!m.contains(e.target) || e.target.closest('.menu-item')) m.open = false;
+  }
+});
+
 /* ==== formatting ==== */
 
 function fmtTime(t) {
