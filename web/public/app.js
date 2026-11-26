@@ -83,6 +83,25 @@ async function waitJob(job) {
   }
 }
 
+// Shows a running server job as a chip in the topbar instead of blocking the page,
+// so you can keep chopping while a download or a stem split runs.
+function trackJob(label, job) {
+  const chip = document.createElement('div');
+  chip.className = 'job';
+  chip.innerHTML = '<span class="spinner spinner-sm"></span><span class="job-label"></span><span class="job-time mono"></span>';
+  chip.querySelector('.job-label').textContent = label;
+  $('#jobs').appendChild(chip);
+
+  const started = Date.now();
+  const tick = () => {
+    const s = Math.floor((Date.now() - started) / 1000);
+    chip.querySelector('.job-time').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
+  tick();
+  const t = setInterval(tick, 1000);
+  return waitJob(job).finally(() => { clearInterval(t); chip.remove(); });
+}
+
 /* ==== chrome ==== */
 
 function toast(msg, ms = 2200, error = false) {
@@ -1876,18 +1895,29 @@ $('#btn-fetch').addEventListener('click', async () => {
   const url = $('#url-input').value.trim();
   if (!url) return;
   $('#load-err').textContent = '';
-  busy(true, 'Fetching audio…', 'yt-dlp is pulling the best audio stream, then ffmpeg converts it to wav. A few minutes on a long track.');
+  let job;
   try {
-    const { job } = await api('/api/sources/link', { method: 'POST', body: JSON.stringify({ url }) });
-    const src = await waitJob(job);
-    await refreshLibrary();
-    if (state.project) await addSourceToProject(src);
-    else await newProjectFromSource(src);
-    $('#url-input').value = '';
+    ({ job } = await api('/api/sources/link', { method: 'POST', body: JSON.stringify({ url }) }));
   } catch (err) {
     $('#load-err').textContent = err.message;
-  } finally {
-    busy(false);
+    return;
+  }
+  $('#url-input').value = '';
+  toast('Fetching in the background. It opens here when it is done.');
+
+  let label = 'link';
+  try { label = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { /* keep the fallback */ }
+
+  try {
+    const src = await trackJob(`Fetching from ${label}`, job);
+    await refreshLibrary();
+    // Opening it is only right if you are still waiting on the start screen. If you
+    // went into a project meanwhile, dropping you out of it would lose your place.
+    if (!state.project) await newProjectFromSource(src);
+    else toast(`"${src.title}" is ready in the library.`, 4000);
+  } catch (err) {
+    if (!state.project) $('#load-err').textContent = err.message;
+    toastError(err.message);
   }
 });
 
@@ -2075,11 +2105,15 @@ function renderLibrary() {
   });
 }
 
+// source ids with a stem split running, so the button cannot start a second one
+const stemJobs = new Set();
+
 function sourceRow(s, isStem) {
   const el = document.createElement('div');
   el.className = 'lib-item' + (isStem ? ' stem' : '');
+  const splitting = stemJobs.has(s.id);
   const stemBtn = (!isStem && state.stemsEnabled)
-    ? '<button class="btn btn-sq" data-a="stems" title="Split into drums, bass, vocals, other">⑂</button>'
+    ? `<button class="btn btn-sq" data-a="stems" title="${splitting ? 'Splitting…' : 'Split into drums, bass, vocals, other'}"${splitting ? ' disabled' : ''}>⑂</button>`
     : '';
   el.innerHTML = `
     <button class="lib-open">
@@ -2094,16 +2128,18 @@ function sourceRow(s, isStem) {
   const stems = el.querySelector('[data-a=stems]');
   if (stems) {
     stems.addEventListener('click', async () => {
-      busy(true, 'Separating stems…', 'demucs is splitting drums, bass, vocals and other. This takes a while and pins the CPU.');
+      stemJobs.add(s.id);
+      stems.disabled = true;
       try {
         const { job } = await api(`/api/sources/${s.id}/stems`, { method: 'POST' });
-        await waitJob(job);
-        await refreshLibrary();
-        toast('Stems ready.');
+        toast('Splitting stems in the background. It takes a while and pins the CPU.', 3500);
+        await trackJob(`Stems: ${s.title}`, job);
+        toast(`Stems for "${s.title}" are ready.`, 4000);
       } catch (err) {
         toastError(err.message);
       } finally {
-        busy(false);
+        stemJobs.delete(s.id);
+        await refreshLibrary().catch(() => {});
       }
     });
   }

@@ -196,6 +196,17 @@ input.num-inline { width: 6.5em; padding: 1px 5px; font-size: 11px; }
 .save-state[data-state=failed]::before { background: #c43a5e; }
 @keyframes pulse { 50% { opacity: .35; } }
 .topbar-right { display: flex; gap: 8px; }
+.jobs { display: flex; gap: 8px; }
+.job {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--panel); border: 1px solid var(--line-hard);
+  border-radius: 999px; padding: 5px 12px 5px 8px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+  max-width: 280px;
+}
+.job-label { overflow: hidden; text-overflow: ellipsis; }
+.job-time { font-size: 11px; color: var(--ink-soft); }
+.spinner.spinner-sm { width: 14px; height: 14px; border-width: 2px; flex: none; }
 
 /* ==== layout ==== */
 .editor { padding: 18px; max-width: 1600px; margin: 0 auto; }
